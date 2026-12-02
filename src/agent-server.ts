@@ -36,7 +36,8 @@ export function createApp(store: Store = new Store()) {
     res.json(await store.setTool(name, enabled))
   })
 
-  app.post('/api/chat', async (req, res) => {
+  // Rate limit /api/chat requests to prevent request flooding and API quota exhaustion DoS
+  app.post('/api/chat', chatRateLimiter, async (req, res) => {
     const result = await handleChatRequest(req.body ?? {}, store)
     res.status(result.status).json(result.body)
   })
