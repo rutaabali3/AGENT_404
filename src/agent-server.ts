@@ -15,6 +15,8 @@ export function createApp(store: Store = new Store()) {
   app.use(express.static(path.resolve('public')))
   app.use(securityHeaders)
 
+  app.use('/api', requireApiKey)
+
   app.get('/api/health', (_req, res) => {
     res.json({
       ok: true,
@@ -23,8 +25,6 @@ export function createApp(store: Store = new Store()) {
       rules: true
     })
   })
-
-  app.use('/api', requireApiKey)
 
   app.get('/api/tools', async (_req, res) => {
     res.json(await store.tools())
