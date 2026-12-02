@@ -11,9 +11,9 @@ export { requireApiKey, securityHeaders, chatRateLimiter }
 export function createApp(store: Store = new Store()) {
   const app = express()
 
+  app.use(securityHeaders)
   app.use(express.json({ limit: '2mb' }))
   app.use(express.static(path.resolve('public')))
-  app.use(securityHeaders)
 
   app.get('/api/health', (_req, res) => {
     res.json({
