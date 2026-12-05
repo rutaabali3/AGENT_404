@@ -204,6 +204,8 @@ export const handlers: Record<string, (args: any) => Promise<any>> = {
     let redirectCount = 0
     const maxRedirects = 5
 
+    let redirects = 0
+    let data: any
     while (true) {
       await assertSafeUrl(currentUrl)
       const res = await axios.get(currentUrl, {
@@ -233,6 +235,23 @@ export const handlers: Record<string, (args: any) => Promise<any>> = {
         .replace(/\s+/g, ' ')
         .slice(0, 20000)
     }
+        maxContentLength: 5 * 1024 * 1024,
+        maxBodyLength: 5 * 1024 * 1024,
+        maxRedirects: 0,
+        validateStatus: status => status >= 200 && status < 400
+      })
+      if (res.status >= 300 && res.status < 400 && res.headers?.location) {
+        redirects++
+        if (redirects > 5) {
+          throw new Error('Too many redirects')
+        }
+        currentUrl = new URL(res.headers.location, currentUrl).toString()
+      } else {
+        data = res.data
+        break
+      }
+    }
+    return String(data).replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 20000)
   },
   'media.downloadVideo': async a => { await assertSafeUrl(a?.url ?? ''); const outputDir = path.resolve(process.env.OUTPUTS_DIR ?? './sandbox/outputs'); await fs.mkdir(outputDir, { recursive: true }); const template = path.join(outputDir, '%(title).100s.%(ext)s'); try { const { stdout, stderr } = await exec('yt-dlp', ['--no-playlist', '-o', template, '--', a.url], { maxBuffer: 1024 * 1024 }); return { provider: 'yt-dlp', stdout, stderr, outputs: await fs.readdir(outputDir) } } catch (error: any) { return { error: `yt-dlp unavailable or download failed: ${error.message}`, hint: 'Install yt-dlp locally to enable download_video.' } } },
 }
