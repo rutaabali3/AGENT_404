@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import axios from 'axios'
+import { runTool, toolSchemas, handlers, readFile, writeFile, listFiles } from '../src/agent/tools.js'
 import { runTool, toolSchemas, handlers, listFiles, readFile, writeFile } from '../src/agent/tools.js'
 import { ToolDoc } from '../src/agent/store.js'
 

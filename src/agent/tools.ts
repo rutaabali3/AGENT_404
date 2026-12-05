@@ -201,6 +201,9 @@ export const handlers: Record<string, (args: any) => Promise<any>> = {
   'web.searchTavily': async a => { if (!process.env.TAVILY_API_KEY) return { error: 'TAVILY_API_KEY is not configured' }; const { data } = await axios.post('https://api.tavily.com/search', { api_key: process.env.TAVILY_API_KEY, query: a.query, max_results: 5 }, { timeout: 10000 }); return data },
   'web.fetch': async a => {
     let currentUrl = a.url
+    let redirectCount = 0
+    const maxRedirects = 5
+
     let redirects = 0
     let data: any
     while (true) {
@@ -208,6 +211,30 @@ export const handlers: Record<string, (args: any) => Promise<any>> = {
       const res = await axios.get(currentUrl, {
         timeout: 15000,
         responseType: 'text',
+        maxRedirects: 0,
+        validateStatus: status => status >= 200 && status < 400,
+        maxContentLength: 5 * 1024 * 1024,
+        maxBodyLength: 5 * 1024 * 1024
+      })
+
+      if (res.status >= 300 && res.status < 400) {
+        if (++redirectCount > maxRedirects) {
+          throw new Error('Too many redirects')
+        }
+        const location = res.headers?.location ?? res.headers?.Location
+        if (!location) {
+          throw new Error('Redirect response missing Location header')
+        }
+        currentUrl = new URL(location, currentUrl).toString()
+        continue
+      }
+
+      return String(res.data)
+        .replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, '')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .slice(0, 20000)
+    }
         maxContentLength: 5 * 1024 * 1024,
         maxBodyLength: 5 * 1024 * 1024,
         maxRedirects: 0,
